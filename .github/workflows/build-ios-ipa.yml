@@ -1,0 +1,95 @@
+name: Build Potins iOS IPA (Unsigned for AltStore / SideStore / Sideloadly)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/build-ios-ipa.yml"
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Prebuild native iOS Xcode project (Expo)
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: https://potins.51-91-56-161.sslip.io
+        run: npx expo prebuild --platform ios --clean --non-interactive
+
+      - name: Install CocoaPods
+        working-directory: mobile/ios
+        run: pod install
+
+      - name: Build unsigned Release .app with Xcode
+        working-directory: mobile/ios
+        env:
+          EXPO_PUBLIC_API_URL: https://potins.51-91-56-161.sslip.io
+        run: |
+          WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Building workspace=$WORKSPACE scheme=$SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package Potins.ipa
+        working-directory: mobile/ios
+        run: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "Packaging $APP_PATH -> Potins.ipa"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ../../Potins.ipa Payload
+          ls -lh ../../Potins.ipa
+
+      - name: Upload Potins.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Potins-iOS-IPA
+          path: Potins.ipa
+          retention-days: 30
+
+      # Optionnel : si tu ajoutes les secrets OVH_FTP_HOST, OVH_FTP_USER, OVH_FTP_PASS
+      # dans GitHub -> Settings -> Secrets -> Actions, le .ipa est publié automatiquement sur silvertiti.fr !
+      - name: Auto-publish Potins.ipa to silvertiti.fr (if OVH secrets are set)
+        env:
+          OVH_HOST: ${{ secrets.OVH_FTP_HOST }}
+          OVH_USER: ${{ secrets.OVH_FTP_USER }}
+          OVH_PASS: ${{ secrets.OVH_FTP_PASS }}
+        run: |
+          if [ -z "$OVH_HOST" ] || [ -z "$OVH_USER" ] || [ -z "$OVH_PASS" ]; then
+            echo "OVH secrets not configured; download Potins.ipa from workflow artifacts."
+            exit 0
+          fi
+          IPA_SIZE=$(stat -f%z Potins.ipa)
+          echo "Uploading Potins.ipa ($IPA_SIZE bytes) to ftp://$OVH_HOST/www/potins/Potins.ipa"
+          curl --fail --silent --show-error -T Potins.ipa \
+            --user "$OVH_USER:$OVH_PASS" \
+            "ftp://$OVH_HOST/www/potins/Potins.ipa"
+          echo "Published https://silvertiti.fr/potins/Potins.ipa !"

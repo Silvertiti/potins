@@ -1,0 +1,19 @@
+# Dependencies & builds
+node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/dist_web/
+mobile/web-build/
+Potins.ipa
+backend/target/
+
+# Secrets & local data
+.env
+mobile/.env
+media_data/
+pg_data/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.log

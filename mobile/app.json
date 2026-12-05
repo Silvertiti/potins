@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Potins",
+    "slug": "potins",
+    "scheme": "potins",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF9F6"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.potins.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Potins utilise ta galerie pour ajouter une photo sur la fiche d'une personne."
+      }
+    },
+    "android": {
+      "package": "com.potins.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF9F6",
+        "foregroundImage": "./assets/icon.png"
+      }
+    },
+    "plugins": [
+      "expo-apple-authentication",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Autorise Potins à accéder à tes photos pour illustrer les fiches personnes."
+        }
+      ]
+    ]
+  }
+}
