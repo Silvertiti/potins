@@ -10,12 +10,23 @@ on:
 
 jobs:
   build-ios-ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify Xcode 26 & Swift 6.2+ toolchain
+        run: |
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app || true
+          XCODE_26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_26" ]; then
+            sudo xcode-select -s "$XCODE_26/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -51,6 +62,7 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -63,6 +75,7 @@ jobs:
         run: |
           APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
           echo "Packaging $APP_PATH -> Potins.ipa"
+          ls -lh "$APP_PATH"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           zip -qry ../../Potins.ipa Payload
@@ -92,4 +105,20 @@ jobs:
           curl --fail --silent --show-error -T Potins.ipa \
             --user "$OVH_USER:$OVH_PASS" \
             "ftp://$OVH_HOST/www/potins/Potins.ipa"
-          echo "Published https://silvertiti.fr/potins/Potins.ipa !"
+          echo "Updating altstore.json with exact IPA size ($IPA_SIZE bytes)..."
+          curl --fail --silent --show-error "https://silvertiti.fr/potins/altstore.json" -o altstore.json
+          python3 - "$IPA_SIZE" <<'PY'
+          import json, sys, datetime
+          size = int(sys.argv[1])
+          with open("altstore.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          v = data["apps"][0]["versions"][0]
+          v["size"] = size
+          v["date"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+          with open("altstore.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+          PY
+          curl --fail --silent --show-error -T altstore.json \
+            --user "$OVH_USER:$OVH_PASS" \
+            "ftp://$OVH_HOST/www/potins/altstore.json"
+          echo "Published https://silvertiti.fr/potins/Potins.ipa and updated altstore.json!"
