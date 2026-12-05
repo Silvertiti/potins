@@ -93,6 +93,8 @@ export function AuthScreen() {
     showAlert('Serveur mis à jour', `API configurée sur ${serverDraft}`);
   };
 
+  const isWeb = Platform.OS === 'web';
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
@@ -168,51 +170,55 @@ export function AuthScreen() {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.dividerRow}>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={[styles.dividerText, { color: colors.muted }]}>ou continuer avec</Text>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          </View>
+          {!isWeb && (
+            <>
+              <View style={styles.dividerRow}>
+                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                <Text style={[styles.dividerText, { color: colors.muted }]}>ou continuer avec</Text>
+                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+              </View>
 
-          {/* OAuth Buttons (Apple & Google) */}
-          <View style={styles.oauthStack}>
-            <TouchableOpacity
-              onPress={handleApple}
-              style={[styles.oauthBtn, { backgroundColor: colors.appleBtnBg }]}
-            >
-              <Ionicons name="logo-apple" size={20} color={colors.appleBtnText} />
-              <Text style={[styles.oauthText, { color: colors.appleBtnText }]}>
-                Continuer avec Apple
-              </Text>
-            </TouchableOpacity>
+              {/* OAuth Buttons (Apple & Google) */}
+              <View style={styles.oauthStack}>
+                <TouchableOpacity
+                  onPress={handleApple}
+                  style={[styles.oauthBtn, { backgroundColor: colors.appleBtnBg }]}
+                >
+                  <Ionicons name="logo-apple" size={20} color={colors.appleBtnText} />
+                  <Text style={[styles.oauthText, { color: colors.appleBtnText }]}>
+                    Continuer avec Apple
+                  </Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={handleGoogle}
-              style={[
-                styles.oauthBtn,
-                { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons name="logo-google" size={18} color="#EA4335" />
-              <Text style={[styles.oauthText, { color: colors.text }]}>
-                Continuer avec Google
-              </Text>
-            </TouchableOpacity>
-          </View>
+                <TouchableOpacity
+                  onPress={handleGoogle}
+                  style={[
+                    styles.oauthBtn,
+                    { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="logo-google" size={18} color="#EA4335" />
+                  <Text style={[styles.oauthText, { color: colors.text }]}>
+                    Continuer avec Google
+                  </Text>
+                </TouchableOpacity>
+              </View>
 
-          {/* Immediate Local Mode for Testing on iPhone without Server */}
-          <TouchableOpacity
-            onPress={enterDemoMode}
-            style={[
-              styles.demoBtn,
-              { backgroundColor: colors.accentSoft, borderColor: `${colors.accent}40` },
-            ]}
-          >
-            <Ionicons name="sparkles" size={18} color={colors.accent} />
-            <Text style={[styles.demoBtnText, { color: colors.accent }]}>
-              Tester l&apos;app en mode local (sans serveur)
-            </Text>
-          </TouchableOpacity>
+              {/* Immediate Local Mode for Testing on iPhone without Server */}
+              <TouchableOpacity
+                onPress={enterDemoMode}
+                style={[
+                  styles.demoBtn,
+                  { backgroundColor: colors.accentSoft, borderColor: `${colors.accent}40` },
+                ]}
+              >
+                <Ionicons name="sparkles" size={18} color={colors.accent} />
+                <Text style={[styles.demoBtnText, { color: colors.accent }]}>
+                  Tester l&apos;app en mode local (sans serveur)
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
 
           {/* Sovereign Server URL config */}
           <TouchableOpacity
@@ -254,7 +260,12 @@ export function AuthScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  container: { paddingHorizontal: 22, paddingVertical: 24, gap: 16 },
+  container: {
+    paddingHorizontal: 22,
+    paddingVertical: 24,
+    gap: 16,
+    ...(Platform.OS === 'web' ? { maxWidth: 460, width: '100%', alignSelf: 'center' as const } : {}),
+  },
   hero: { alignItems: 'center', marginTop: 18, marginBottom: 28 },
   logo: { width: '100%', maxWidth: 440, height: 215 },
   oauthStack: { gap: 10 },
