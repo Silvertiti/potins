@@ -51,6 +51,7 @@ Chaque type de lien a sa **couleur dédiée**, son **style de trait** et son **i
 | **Flirt / Crush** | Rose Flirt | `#EC4899` | `#FCE7F3` | Trait plein (`3pt`) | `sparkles` |
 | **Embrouille** | Ambre Drama | `#F59E0B` | `#FEF3C7` | Trait plein (`3pt`) | `bolt.fill` |
 | **Meilleurs potes** *(extensible)* | Émeraude | `#10B981` | `#D1FAE5` | Trait plein (`2.5pt`) | `link` |
+| **Pote / Ami(e)** *(extensible)* | Turquoise | `#14B8A6` | `#CCFBF1` | Trait plein (`2.5pt`) | `person.2.fill` |
 | **Rumeur / Secret** *(extensible)* | Bleu Indigo | `#3B82F6` | `#DBEAFE` | Pointillé court (`2.5pt`, dash `3-4`) | `waveform` |
 
 > **Règle du Multigraphe (liens multiples entre 2 personnes)** :

@@ -119,13 +119,22 @@ export const DEFAULT_LINK_TYPES: LinkType[] = [
     sort_order: 5,
   },
   {
+    id: 'lt-friend',
+    slug: 'friend',
+    label: 'Pote / Ami(e)',
+    color_hex: '#14B8A6',
+    stroke_style: 'solid',
+    icon_name: 'people',
+    sort_order: 6,
+  },
+  {
     id: 'lt-rumor',
     slug: 'rumor',
     label: 'Rumeur / Secret',
     color_hex: '#3B82F6',
     stroke_style: 'dotted',
     icon_name: 'radio',
-    sort_order: 6,
+    sort_order: 7,
   },
 ];
 
@@ -149,6 +158,10 @@ export function ioniconForLink(slugOrIcon: string): string {
     case 'duo':
     case 'link':
       return 'link';
+    case 'friend':
+    case 'person.2.fill':
+    case 'people':
+      return 'people';
     case 'rumor':
     case 'waveform':
     case 'radio':

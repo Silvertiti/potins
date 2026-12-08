@@ -15,7 +15,10 @@
   - Ex
   - Flirts
   - Embrouilles
-  - *(et d'autres types similaires / personnalisables à définir)*
+  - Meilleurs potes
+  - Pote / Ami(e)
+  - Rumeur / Secret
+  - *(et d'autres types similaires / personnalisables)*
 - **Couleur par type** : chaque type de lien a sa propre couleur sur le graphe.
 - **Liens multiples** : deux personnes peuvent avoir **plusieurs liens** entre elles en même temps (ex : ex + embrouille → multigraphe).
 
