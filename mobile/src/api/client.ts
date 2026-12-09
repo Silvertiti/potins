@@ -411,15 +411,32 @@ class SovereignApiClient {
   }
 
   // === WebSocket Ticket ===
-  async openVaultSocket(vaultId: string, onMessage: (raw: string) => void): Promise<WebSocket | null> {
+  async openVaultSocket(
+    vaultId: string,
+    onMessage: (raw: string) => void,
+    handlers?: { onOpen?: () => void; onClose?: () => void }
+  ): Promise<WebSocket | null> {
     try {
       const { ticket } = await this.request<{ ticket: string }>('/api/v1/ws/ticket', {
         method: 'POST',
       });
       const wsBase = this.baseUrl.replace(/^http/, 'ws');
       const socket = new WebSocket(`${wsBase}/api/v1/ws/vaults/${vaultId}?ticket=${encodeURIComponent(ticket)}`);
+      socket.onopen = () => {
+        handlers?.onOpen?.();
+      };
       socket.onmessage = (evt) => {
         if (typeof evt.data === 'string') onMessage(evt.data);
+      };
+      socket.onerror = () => {
+        try {
+          socket.close();
+        } catch {
+          // ignore
+        }
+      };
+      socket.onclose = () => {
+        handlers?.onClose?.();
       };
       return socket;
     } catch {

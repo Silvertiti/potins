@@ -14,6 +14,7 @@ backend/target/
 mobile/.env
 media_data/
 pg_data/
+promo/*.mp4
 
 # OS & editors
 .DS_Store

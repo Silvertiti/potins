@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { apiClient, DEFAULT_API_URL } from '../api/client';
 import { DARK_THEME, LIGHT_THEME, ThemeColors, ThemeMode } from '../theme';
@@ -164,41 +164,151 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [loadApiWorkspace]);
 
-  // Realtime WebSocket subscription for shared vaults in API mode
+  // Realtime WebSocket subscription with auto-reconnect, keepalive ping, and foreground catch-up
+  const activeVaultKind = vaults.find((v) => v.id === activeVaultId)?.kind ?? null;
+
   useEffect(() => {
     if (wsRef.current) {
       wsRef.current.close();
       wsRef.current = null;
     }
-    if (mode !== 'api' || !activeVaultId) return;
-    const activeSummary = vaults.find((v) => v.id === activeVaultId);
-    if (!activeSummary || activeSummary.kind !== 'shared') return;
+    if (mode !== 'api' || !activeVaultId || activeVaultKind !== 'shared') return;
 
     let cancelled = false;
-    apiClient
-      .openVaultSocket(activeVaultId, (raw) => {
-        try {
-          const evt = JSON.parse(raw) as WsEvent;
-          if (evt.vault_id !== activeVaultId) return;
-          // Refresh graph cleanly on any peer mutation
-          apiClient.getGraph(activeVaultId).then((g) => {
-            if (!cancelled) setGraph(g);
-          }).catch(() => {});
-        } catch {
-          // ignore malformed event
+    let attempt = 0;
+    let hasConnectedOnce = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    const clearTimers = () => {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
+    };
+
+    const refreshGraphQuietly = () => {
+      apiClient
+        .getGraph(activeVaultId)
+        .then((g) => {
+          if (!cancelled) setGraph(g);
+        })
+        .catch(() => {});
+    };
+
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer) return;
+      const delayMs = Math.min(10000, 1500 * Math.pow(1.6, attempt));
+      attempt += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (!cancelled) connect();
+      }, delayMs);
+    };
+
+    const connect = () => {
+      if (cancelled) return;
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) return;
+
+      apiClient
+        .openVaultSocket(
+          activeVaultId,
+          (raw) => {
+            try {
+              const evt = JSON.parse(raw) as WsEvent;
+              if (evt.vault_id !== activeVaultId) return;
+              refreshGraphQuietly();
+            } catch {
+              // ignore malformed event
+            }
+          },
+          {
+            onOpen: () => {
+              if (cancelled) return;
+              attempt = 0;
+              if (hasConnectedOnce) {
+                // Catch up any missed mutations while disconnected
+                refreshGraphQuietly();
+              }
+              hasConnectedOnce = true;
+              if (pingTimer) clearInterval(pingTimer);
+              pingTimer = setInterval(() => {
+                if (wsRef.current?.readyState === WebSocket.OPEN) {
+                  try {
+                    wsRef.current.send('ping');
+                  } catch {
+                    // close handler will schedule reconnect
+                  }
+                }
+              }, 25000);
+            },
+            onClose: () => {
+              if (pingTimer) {
+                clearInterval(pingTimer);
+                pingTimer = null;
+              }
+              wsRef.current = null;
+              if (!cancelled) scheduleReconnect();
+            },
+          }
+        )
+        .then((sock) => {
+          if (cancelled) {
+            sock?.close();
+          } else if (sock) {
+            wsRef.current = sock;
+          } else {
+            scheduleReconnect();
+          }
+        });
+    };
+
+    connect();
+
+    // Reconnect immediately & catch up when returning from lock screen / background / offline
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && !cancelled) {
+        refreshGraphQuietly();
+        if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+          attempt = 0;
+          clearTimers();
+          connect();
         }
-      })
-      .then((sock) => {
-        if (cancelled) sock?.close();
-        else wsRef.current = sock;
-      });
+      }
+    });
+
+    const handleWebResume = () => {
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      refreshGraphQuietly();
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+        attempt = 0;
+        clearTimers();
+        connect();
+      }
+    };
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('online', handleWebResume);
+      document.addEventListener('visibilitychange', handleWebResume);
+    }
 
     return () => {
       cancelled = true;
+      clearTimers();
+      appStateSub.remove();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.removeEventListener('online', handleWebResume);
+        document.removeEventListener('visibilitychange', handleWebResume);
+      }
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [mode, activeVaultId, vaults]);
+  }, [mode, activeVaultId, activeVaultKind]);
 
   const setApiUrl = useCallback(async (url: string) => {
     await apiClient.setBaseUrl(url);
