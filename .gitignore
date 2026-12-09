@@ -9,6 +9,8 @@ backend/target/
 
 # Secrets & local data
 .env
+.env.*
+!.env.example
 mobile/.env
 media_data/
 pg_data/

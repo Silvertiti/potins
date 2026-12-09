@@ -84,3 +84,22 @@
   - **Prénom / Pseudo** (affiché comme auteur dans les coffres-forts partagés).
   - **Bio / Statut** court (optionnel).
   - **Couleur d'avatar** personnalisable.
+
+## Lancement, Coûts & Stratégie de Monétisation
+
+### Coûts réels de mise en production (architecture souveraine)
+- **Apple Developer Program** : **99 € / an** (App Store officiel, TestFlight jusqu'à 10 000 testeurs, Sign in with Apple, Push APNs).
+- **Nom de domaine dédié** (ex : `potins.fr` / `potins.app`) : **~10–15 € / an** (API HTTPS + pages légales Confidentialité/CGU/Support).
+- **Google Play Store *(optionnel Android)*** : **25 €** (paiement unique à vie).
+- **Serveur & Infra** :
+  - **0 → ~5 000 utilisateurs actifs** : **0 € / mois en plus** (VPS OVH actuel + backend Rust + PostgreSQL + Push Expo/APNs gratuits + emails gratuits jusqu'à 3 000/mois).
+  - **10 000 → 100 000 utilisateurs** : **~20–35 € / mois** (VPS dédié + Object Storage UE pour les photos + backups DB).
+- **Prérequis App Store avant soumission** : suppression de compte (`DELETE /api/v1/me` ✅ déjà fait), bouton *Signaler / Bloquer* + CGU & Confidentialité.
+
+### Stratégie de monétisation (Zéro pub · 100 % privé)
+- **Principe** : ne jamais bloquer la viralité d'invitation (rejoindre un coffre-fort reste toujours gratuit) et conserver une expérience sans bannières publicitaires.
+- **Phase 1 (Lancement)** : 100 % gratuit pour valider la hype (`@potins027`) et maximiser la création de coffres-forts.
+- **Phase 2 (Dès 500–1 000 actifs)** :
+  1. **Abonnement « Potins+ » (`2,99 €/mois` ou `19,99 €/an`)** : coffres-forts & personnes illimités (vs 1–2 coffres / ~15 personnes en gratuit), **types de liens personnalisés** (`POST /link-types`), **« Potins Wrapped » / Stats & classements du groupe** (partageable en Story), export HD de l'arbre, thèmes & cadres exclusifs.
+  2. **« Boost de Coffre-fort » (`4,99 €` achat unique)** : 1 seul membre débloque un coffre en **Coffre VIP** (illimité + liens custom + Wrapped) pour tout le groupe.
+- **Paiements** : Apple In-App Purchase via RevenueCat (15 % commission Apple *Small Business Program*) sur iOS, et Stripe (~1,5 % de frais) sur Web.
