@@ -483,7 +483,7 @@ def render_html_to_mp4(
     assert proc.stdin is not None
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True, executable_path=os.environ.get("POTINS_CHROMIUM") or None)
         ctx = browser.new_context(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
         page = ctx.new_page()
         page.goto(html_path.as_uri(), wait_until="load")
