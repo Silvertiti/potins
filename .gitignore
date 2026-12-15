@@ -11,12 +11,20 @@ backend/target/
 .env
 .env.*
 !.env.example
+!.env.*.example
 mobile/.env
 media_data/
 pg_data/
 promo/*.mp4
+promo/*.wav
+promo/*.mp3
+promo/*.jpg
+promo/build/
+promo/tests_voix/
 
 # OS & editors
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
+*.pyc
